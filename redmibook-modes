@@ -1,0 +1,3 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+exec /usr/bin/python3 -I /usr/lib/redmibook-tm2309/mode-control.py "$@"

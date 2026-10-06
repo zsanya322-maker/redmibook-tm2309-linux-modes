@@ -1,0 +1,281 @@
+--- upstream/bitland-mifs-wmi.c
++++ tm2309/bitland-mifs-wmi.c
+@@ -14,6 +14,7 @@
+ #include <linux/dev_printk.h>
+ #include <linux/device.h>
+ #include <linux/device/devres.h>
++#include <linux/dmi.h>
+ #include <linux/err.h>
+ #include <linux/hwmon.h>
+ #include <linux/init.h>
+@@ -159,6 +160,7 @@
+ 	struct device *hwmon_dev;
+ 	struct device *pp_dev;
+ 	enum platform_profile_option saved_profile;
++	bool tm2309;
+ };
+ 
+ static int bitland_mifs_wmi_call(struct bitland_mifs_wmi_data *data,
+@@ -167,12 +169,15 @@
+ {
+ 	struct wmi_buffer in_buf = { .length = sizeof(*input), .data = (void *)input };
+ 	struct wmi_buffer out_buf = { 0 };
++	struct bitland_mifs_output set_result;
+ 	int ret;
+ 
+ 	guard(mutex)(&data->lock);
+ 
++	if (!output && !data->tm2309)
++		return wmidev_invoke_procedure(data->wdev, 0, 1, &in_buf);
+ 	if (!output)
+-		return wmidev_invoke_procedure(data->wdev, 0, 1, &in_buf);
++		output = &set_result;
+ 
+ 	ret = wmidev_invoke_method(data->wdev, 0, 1, &in_buf, &out_buf, sizeof(*output));
+ 	if (ret)
+@@ -180,6 +185,15 @@
+ 
+ 	memcpy(output, out_buf.data, sizeof(*output));
+ 	kfree(out_buf.data);
++	if (data->tm2309) {
++		/* XMCC1806 returns a status word; SET does not echo the function ID. */
++		if (get_unaligned_le16(output) == 0xe000)
++			return -EOPNOTSUPP;
++		if (get_unaligned_le16(output) != 0x8000)
++			return -EIO;
++		if (input->operation == WMI_METHOD_GET && output->function != input->function)
++			return -ENOMSG;
++	}
+ 
+ 	return 0;
+ }
+@@ -200,6 +214,23 @@
+ 	ret = bitland_mifs_wmi_call(data, &input, &result);
+ 	if (ret)
+ 		return ret;
++	if (data->tm2309) {
++		switch (result.data[0]) {
++		case 0:
++		case 1:
++			*profile = PLATFORM_PROFILE_BALANCED;
++			return 0;
++		case 2:
++			*profile = PLATFORM_PROFILE_LOW_POWER;
++			return 0;
++		case 3:
++		case 4:
++			*profile = PLATFORM_PROFILE_PERFORMANCE;
++			return 0;
++		default:
++			return -EINVAL;
++		}
++	}
+ 
+ 	switch (result.data[0]) {
+ 	case WMI_PP_BALANCED:
+@@ -255,6 +286,41 @@
+ 	};
+ 	int ret;
+ 	u8 val;
++	if (data->tm2309) {
++		struct bitland_mifs_output result;
++
++		/* Only the three standard modes confirmed by this model's firmware. */
++		switch (profile) {
++		case PLATFORM_PROFILE_LOW_POWER:
++			val = 2;
++			break;
++		case PLATFORM_PROFILE_BALANCED:
++			val = 1;
++			break;
++		case PLATFORM_PROFILE_PERFORMANCE:
++			val = 3;
++			break;
++		case PLATFORM_PROFILE_MAX_POWER:
++			/* Fullspeed is explicit and separate from the three PPD profiles. */
++			if (!power_supply_is_system_supplied())
++				return -EOPNOTSUPP;
++			val = 4;
++			break;
++		default:
++			return -EOPNOTSUPP;
++		}
++		input.payload[0] = val;
++		ret = bitland_mifs_wmi_call(data, &input, NULL);
++		if (ret)
++			return ret;
++		/* Confirm the EC mode through the same supported WMI GET command. */
++		input.operation = WMI_METHOD_GET;
++		input.payload[0] = 0;
++		ret = bitland_mifs_wmi_call(data, &input, &result);
++		if (ret)
++			return ret;
++		return result.data[0] == val ? 0 : -EIO;
++	}
+ 
+ 	switch (profile) {
+ 	case PLATFORM_PROFILE_LOW_POWER:
+@@ -286,9 +352,12 @@
+ 
+ static int platform_profile_probe(void *drvdata, unsigned long *choices)
+ {
++	struct bitland_mifs_wmi_data *data = drvdata;
++
+ 	set_bit(PLATFORM_PROFILE_LOW_POWER, choices);
+ 	set_bit(PLATFORM_PROFILE_BALANCED, choices);
+-	set_bit(PLATFORM_PROFILE_BALANCED_PERFORMANCE, choices);
++	if (!data->tm2309)
++		set_bit(PLATFORM_PROFILE_BALANCED_PERFORMANCE, choices);
+ 	set_bit(PLATFORM_PROFILE_PERFORMANCE, choices);
+ 
+ 	return 0;
+@@ -600,13 +669,84 @@
+ static const DEVICE_ATTR_RW(kb_mode);
+ static const DEVICE_ATTR_WO(fan_boost);
+ 
++static ssize_t firmware_mode_show(struct device *dev, struct device_attribute *attr,
++				 char *buf)
++{
++	struct bitland_mifs_wmi_data *data = dev_get_drvdata(dev);
++	struct bitland_mifs_input input = {
++		.operation = WMI_METHOD_GET,
++		.function = WMI_FN_SYSTEM_PER_MODE,
++	};
++	struct bitland_mifs_output result;
++	int ret = bitland_mifs_wmi_call(data, &input, &result);
++
++	if (ret)
++		return ret;
++	return sysfs_emit(buf, "%u\n", result.data[0]);
++}
++static const DEVICE_ATTR_RO(firmware_mode);
++
++static ssize_t full_speed_show(struct device *dev, struct device_attribute *attr,
++			      char *buf)
++{
++	struct bitland_mifs_wmi_data *data = dev_get_drvdata(dev);
++	struct bitland_mifs_input input = {
++		.operation = WMI_METHOD_GET,
++		.function = WMI_FN_SYSTEM_PER_MODE,
++	};
++	struct bitland_mifs_output result;
++	int ret = bitland_mifs_wmi_call(data, &input, &result);
++
++	if (ret)
++		return ret;
++	return sysfs_emit(buf, "%u\n", result.data[0] == 4);
++}
++
++static ssize_t full_speed_store(struct device *dev, struct device_attribute *attr,
++			       const char *buf, size_t count)
++{
++	struct bitland_mifs_wmi_data *data = dev_get_drvdata(dev);
++	bool enabled;
++	int ret = kstrtobool(buf, &enabled);
++
++	if (ret)
++		return ret;
++	ret = laptop_profile_set(data->pp_dev, enabled ? PLATFORM_PROFILE_MAX_POWER :
++				 PLATFORM_PROFILE_PERFORMANCE);
++	if (ret)
++		return ret;
++	platform_profile_notify(data->pp_dev);
++	return count;
++}
++static const DEVICE_ATTR_RW(full_speed);
++
+ static const struct attribute *const laptop_attrs[] = {
+ 	&dev_attr_gpu_mode.attr,
+ 	&dev_attr_kb_mode.attr,
+ 	&dev_attr_fan_boost.attr,
++	&dev_attr_firmware_mode.attr,
++	&dev_attr_full_speed.attr,
+ 	NULL,
+ };
+-ATTRIBUTE_GROUPS(laptop);
++
++static umode_t laptop_attr_is_visible(struct kobject *kobj, const struct attribute *attr,
++				     int index)
++{
++	struct bitland_mifs_wmi_data *data = dev_get_drvdata(kobj_to_dev(kobj));
++
++	if (attr == &dev_attr_firmware_mode.attr || attr == &dev_attr_full_speed.attr)
++		return data->tm2309 && data->pp_dev ? attr->mode : 0;
++	/* On TM2309 these commands are absent, or control a different feature. */
++	return data->tm2309 ? 0 : attr->mode;
++}
++static const struct attribute_group laptop_group = {
++	.attrs_const = laptop_attrs,
++	.is_visible_const = laptop_attr_is_visible,
++};
++static const struct attribute_group *laptop_groups[] = {
++	&laptop_group,
++	NULL,
++};
+ 
+ static const struct key_entry bitland_mifs_wmi_keymap[] = {
+ 	{ KE_KEY, WMI_EVENT_OPEN_APP, { KEY_PROG1 } },
+@@ -640,6 +780,8 @@
+ 
+ 	switch (action) {
+ 	case BITLAND_NOTIFY_KBD_BRIGHTNESS:
++		if (!data_ctx->kbd_led.dev)
++			break;
+ 		brightness = data;
+ 		led_classdev_notify_brightness_hw_changed(&data_ctx->kbd_led,
+ 							  *brightness);
+@@ -648,6 +790,8 @@
+ 		platform_profile_notify(data_ctx->pp_dev);
+ 		break;
+ 	case BITLAND_NOTIFY_HWMON:
++		if (!data_ctx->hwmon_dev)
++			break;
+ 		fan_info = data;
+ 
+ 		hwmon_notify_event(data_ctx->hwmon_dev, hwmon_fan,
+@@ -675,6 +819,9 @@
+ 		return -ENOMEM;
+ 
+ 	drv_data->wdev = wdev;
++	drv_data->tm2309 = dmi_match(DMI_SYS_VENDOR, "XIAOMI") &&
++		dmi_match(DMI_BOARD_NAME, "TM2309") &&
++		dmi_match(DMI_BIOS_VERSION, "RMAMT6B0P0B0B");
+ 
+ 	ret = devm_mutex_init(&wdev->dev, &drv_data->lock);
+ 	if (ret)
+@@ -706,6 +853,10 @@
+ 							  &laptop_profile_ops);
+ 	if (IS_ERR(drv_data->pp_dev))
+ 		return PTR_ERR(drv_data->pp_dev);
++
++	/* TM2309 implements neither the generic hwmon nor keyboard LED commands. */
++	if (drv_data->tm2309)
++		goto register_notifier;
+ 
+ 	/* Register hwmon */
+ 	drv_data->hwmon_dev = devm_hwmon_device_register_with_info(&wdev->dev,
+@@ -728,6 +879,7 @@
+ 	if (ret)
+ 		return ret;
+ 
++register_notifier:
+ 	drv_data->notifier.notifier_call = bitland_notifier_callback;
+ 	ret = blocking_notifier_chain_register(&bitland_notifier_list, &drv_data->notifier);
+ 	if (ret)
+@@ -762,6 +914,11 @@
+ 					     &brightness);
+ 		break;
+ 
++	case WMI_EVENT_FN_4:
++		/* TM2309 QV20(1, 0x16) signals a platform profile change. */
++		if (!data->tm2309)
++			break;
++		fallthrough;
+ 	case WMI_EVENT_PERFORMANCE_PLAN:
+ 		blocking_notifier_call_chain(&bitland_notifier_list,
+ 					     BITLAND_NOTIFY_PLATFORM_PROFILE,
+@@ -843,3 +1000,4 @@
+ MODULE_AUTHOR("Mingyou Chen <qby140326@gmail.com>");
+ MODULE_DESCRIPTION("Bitland MIFS (MiInterface) WMI driver");
+ MODULE_LICENSE("GPL");
++MODULE_VERSION("0.1.0-tm2309");

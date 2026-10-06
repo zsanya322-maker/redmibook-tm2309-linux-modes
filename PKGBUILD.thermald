@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Optional, separate package. It does NOT activate a systemd override.
+pkgname=thermald-tm2309-adaptive
+pkgver=2.5.13
+pkgrel=1
+pkgdesc='Optional model-specific thermald build preserving adaptive MMIO policy on TM2309'
+arch=('x86_64')
+url='https://github.com/zsanya322-maker/redmibook-tm2309-linux-modes'
+license=('GPL-2.0-or-later')
+depends=('thermald' 'glib2' 'libxml2' 'upower' 'libevdev')
+makedepends=('autoconf-archive' 'gtk-doc')
+source=("thermal_daemon-$pkgver.tar.gz::https://github.com/intel/thermal_daemon/archive/refs/tags/v$pkgver.tar.gz"
+        'thermald-tm2309.patch' 'thermald-tm2309.conf')
+sha256sums=(
+  '5456f60aed52e9a14f88dde9b2e2875e5e3d0cc3d1e7bf742d7ea4b22ff6a995'
+  'e1a8711876a4495575784328876b801e168bb44ebee5537c268b64524c387063'
+  '9e0dc71c3031ca6cdd2f9e09f775e76ac8adaaa38cc640f0ff4c18aeeec6e278'
+)
+
+prepare() {
+  cd "$srcdir/thermal_daemon-$pkgver"
+  patch -p1 < "$srcdir/thermald-tm2309.patch"
+}
+
+build() {
+  cd "$srcdir/thermal_daemon-$pkgver"
+  # autogen skips gtkdocize when docs are disabled, but automake still
+  # includes gtk-doc.make. Optional paths allow a build-only dependency
+  # fixture without installing gtk-doc on the development laptop.
+  cp "${GTKDOC_MAKE_FILE:-/usr/share/gtk-doc/data/gtk-doc.make}" gtk-doc.make
+  install -Dm644 "${GTKDOC_M4_FILE:-/usr/share/aclocal/gtk-doc.m4}" m4/gtk-doc.m4
+  ./autogen.sh --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+    --disable-doc --disable-werror
+  make
+}
+
+package() {
+  install -Dm755 "$srcdir/thermal_daemon-$pkgver/thermald" \
+    "$pkgdir/usr/lib/redmibook-tm2309/thermald-tm2309"
+  install -Dm644 "$srcdir/thermald-tm2309.conf" \
+    "$pkgdir/usr/share/doc/$pkgname/tm2309.conf"
+  install -Dm644 "$srcdir/thermal_daemon-$pkgver/COPYING" \
+    "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

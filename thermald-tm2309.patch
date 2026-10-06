@@ -1,0 +1,28 @@
+--- a/src/thd_cdev_rapl.cpp
++++ b/src/thd_cdev_rapl.cpp
+@@ -488,6 +488,25 @@
+ 	csys_fs sys_fs;
+ 	ppcc_t *ppcc;
+ 
++	/* TM2309 publishes nominal 28 W PPCC values, but its GDDV adaptive
++	 * policy controls the package through MMIO at higher, mode-dependent
++	 * limits. Applying nominal PPCC to MSR permanently masks those limits.
++	 * Keep the firmware's existing MSR ceiling; retain PPCC and adaptive
++	 * temperature control on MMIO. Scope this to the verified firmware.
++	 */
++	if (get_cdev_type() == "rapl_controller") {
++		csys_fs dmi("/sys/devices/virtual/dmi/id/");
++		std::string vendor, board, bios;
++		if (dmi.read("sys_vendor", vendor) == 0 &&
++		    dmi.read("board_name", board) == 0 &&
++		    dmi.read("bios_version", bios) == 0 &&
++		    vendor == "XIAOMI" && board == "TM2309" &&
++		    bios == "RMAMT6B0P0B0B") {
++			thd_log_info("TM2309: preserve firmware MSR ceiling; adaptive MMIO policy remains active\n");
++			return false;
++		}
++	}
++
+ 	ppcc = thd_engine->get_ppcc_param(device_name);
+ 	if (ppcc) {
+ 		int def_max_power;

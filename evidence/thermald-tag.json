@@ -1,0 +1,10 @@
+{
+  "ref": "refs/tags/v2.5.13",
+  "node_id": "MDM6UmVmODYzNjY5NzpyZWZzL3RhZ3MvdjIuNS4xMw==",
+  "url": "https://api.github.com/repos/intel/thermal_daemon/git/refs/tags/v2.5.13",
+  "object": {
+    "sha": "9a7b2123be3050303a90f08023605885afabc542",
+    "type": "tag",
+    "url": "https://api.github.com/repos/intel/thermal_daemon/git/tags/9a7b2123be3050303a90f08023605885afabc542"
+  }
+}

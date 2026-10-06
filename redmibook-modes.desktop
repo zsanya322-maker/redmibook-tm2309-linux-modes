@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RedmiBook — power modes
+Name[ru]=RedmiBook — режимы питания
+Comment=Quiet, Balanced, Turbo and optional Fullspeed for TM2309
+Comment[ru]=Тихий, Баланс, Турбо и Fullspeed для TM2309
+Exec=redmibook-modes
+Icon=preferences-system-power-management
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupNotify=true

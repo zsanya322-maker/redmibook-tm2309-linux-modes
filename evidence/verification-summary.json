@@ -1,0 +1,79 @@
+{
+  "machine": "XIAOMI TM2309 / RedmiBook Pro 16 2024",
+  "bios": "RMAMT6B0P0B0B",
+  "cpu": "Intel Core Ultra 5 125H",
+  "os": "EndeavourOS KDE",
+  "kernel": "7.2.8-arch1-2",
+  "local_test_time": "2026-10-06 14:01:12 +0500",
+  "conditions": "AC power; local WMI driver and local thermald workaround; 8 SHA256 CPU workers, 6 seconds per mode",
+  "records": [
+    {
+      "control": "power-saver",
+      "firmware_mode": 2,
+      "odvp1": 2,
+      "epp": "power",
+      "mmio_pl1_idle_w": 45.0,
+      "mmio_pl1_sample_values_w": [
+        45.0
+      ],
+      "msr_pl1_w": 100.0,
+      "mean_cpu_package_power_w": 18.47,
+      "max_recorded_cpu_temperature_c": 49.0,
+      "samples": 24
+    },
+    {
+      "control": "balanced",
+      "firmware_mode": 1,
+      "odvp1": 0,
+      "epp": "balance_performance",
+      "mmio_pl1_idle_w": 49.0,
+      "mmio_pl1_sample_values_w": [
+        49.0
+      ],
+      "msr_pl1_w": 100.0,
+      "mean_cpu_package_power_w": 43.5,
+      "max_recorded_cpu_temperature_c": 70.0,
+      "samples": 24
+    },
+    {
+      "control": "performance",
+      "firmware_mode": 3,
+      "odvp1": 1,
+      "epp": "performance",
+      "mmio_pl1_idle_w": 75.0,
+      "mmio_pl1_sample_values_w": [
+        75.0
+      ],
+      "msr_pl1_w": 100.0,
+      "mean_cpu_package_power_w": 42.41,
+      "max_recorded_cpu_temperature_c": 75.0,
+      "samples": 24
+    },
+    {
+      "control": "fullspeed",
+      "firmware_mode": 4,
+      "odvp1": 4,
+      "epp": "performance",
+      "mmio_pl1_idle_w": 89.0,
+      "mmio_pl1_sample_values_w": [
+        90.0
+      ],
+      "msr_pl1_w": 100.0,
+      "mean_cpu_package_power_w": 46.67,
+      "max_recorded_cpu_temperature_c": 77.0,
+      "samples": 24
+    }
+  ],
+  "new_thermal_throttle_events_total": 0,
+  "fullspeed_to_turbo_readback": {
+    "firmware_mode": 3,
+    "oem": 1,
+    "epp": "performance",
+    "mmio_pl1_w": 76.5,
+    "msr_pl1_w": 100.0,
+    "cpu_package_c": 71.0,
+    "max_cpu_c": 71.0
+  },
+  "limitations": "8 SHA256 CPU workers, maximum 6 s/mode, no GPU workload or FPS benchmark. Temperature guard 85 C. No fan RPM interface. No reboot/suspend/AC-unplug test.",
+  "interpretation": "Watt limits are adaptive observations, not fixed values requested upstream. Not Tested-by for the current upstream series."
+}

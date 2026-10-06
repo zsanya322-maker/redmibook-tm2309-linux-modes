@@ -1,0 +1,3 @@
+# Unified patches contain context prefixes before upstream tabs/blank lines.
+# Preserve them exactly rather than treating them as source whitespace errors.
+*.patch -whitespace

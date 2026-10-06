@@ -1,0 +1,20 @@
+RedmiBook TM2309 Linux Modes
+
+The bundled bitland-mifs-wmi.c is derived from the GPL-2.0-or-later
+Linux v7.2 driver by Mingyou Chen. Upstream copyright and MODULE_AUTHOR
+notices are preserved. The unmodified base and local patch are provided
+alongside the modified source.
+
+thermald-tm2309.patch applies to Intel thermal_daemon v2.5.13, whose
+patched source file is GPL-2.0-or-later and credits Intel Corporation.
+This repository does not bundle a thermald binary or its source archive.
+
+The local Python application, guards, packaging and documentation are
+distributed under GPL-2.0-or-later. Copyright (C) 2026 Aleksandr and
+contributors. See LICENSE for the GNU GPL version 2 terms; the "or later"
+permission applies to the original material in this project.
+
+The repository is not affiliated with or endorsed by Xiaomi, Intel,
+Arch Linux, EndeavourOS or KDE. Product names identify the tested hardware
+and software. Existing third-party author notices are not claims that those
+authors endorse this local workaround.
