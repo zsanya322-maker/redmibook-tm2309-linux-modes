@@ -1,6 +1,19 @@
 # Source release validation
 
-Recorded on 2026-10-06 for release 0.1.0.
+## v0.1.1 — 2026-10-06
+
+- All 44 hardware-free checks passed, including 22 preset ownership/rollback/transition checks. No actual profile action was executed by these tests.
+- Python source syntax, package/launcher shell syntax, and Git whitespace checks passed.
+- Main Arch package 0.1.1-1 assembled successfully in a temporary directory with makepkg --nodeps: dependency checks were skipped; no package was installed and no DKMS hook/module build was invoked.
+- Package checksums passed. Payload contains the preset helper, on-demand systemd unit and unchanged driver sources under /usr/src/bitland-mifs-tm2309-0.1.0. Driver ABI/module version remains 0.1.0.
+- Included the previously rendered and visually checked six-button read-only preview; publication did not switch power modes.
+- Allowlisted changed source/docs passed checks for private user paths, credential patterns and relative Markdown links. Private ACPI dumps, raw logs, backups and local package artifacts are not included.
+- Prior hardware transition checks and the short gaming observation from the original manual installation are summarized in SOFTWARE-PRESETS.md. They are not a test of installing this packaged release.
+- Fixed software presets are published; the two adaptive proposals exist only in ROADMAP.md. No adaptive control was installed or enabled.
+
+Pending: packaged-install reboot, suspend/resume, complete crash recovery, sustained mixed CPU/GPU workloads, per-mode FPS/frametime, battery energy comparisons and reliable fan RPM. Existing thermald and driver code are unchanged; their earlier build results are recorded below.
+
+## v0.1.0 — 2026-10-06
 
 - 22 hardware-free Python regression checks passed. They cover exact DMI/BIOS,
   module and kernel guards; battery rejection; argument/root validation;

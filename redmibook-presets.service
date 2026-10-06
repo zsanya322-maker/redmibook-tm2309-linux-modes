@@ -1,0 +1,20 @@
+[Unit]
+Description=TM2309 software preset verification and restoration
+After=power-profiles-daemon.service thermald.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/python3 -I /usr/lib/redmibook-tm2309/presets-helper.py watch
+ExecStop=/usr/bin/python3 -I /usr/lib/redmibook-tm2309/presets-helper.py restore
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=25
+RuntimeDirectory=redmibook-presets
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+UMask=0022
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/run/redmibook-presets /sys/devices/system/cpu/intel_pstate/no_turbo /sys/devices/virtual/powercap/intel-rapl/intel-rapl:0

@@ -51,6 +51,12 @@ module. This project does not regenerate GRUB, alter partitions or
 automatically rebuild your initramfs. If your own initramfs explicitly
 contains this WMI driver, its stale copy needs separate review.
 
+## Software presets and package upgrades
+
+Version v0.1.1 adds Ultra Economy and Cool to the app; the DKMS driver remains version 0.1.0. The package installs presets-helper.py and redmibook-presets.service, without enabling the service at boot. Entry/exit uses polkit authentication. Do not enable that watcher directly as a startup preset: it does not choose a mode by itself.
+
+Before upgrading or removing the package, leave any active software preset by selecting **Balanced** in the app. Verify that the preset is inactive and its owned limits have been restored. The controller/unit must remain available until restoration is complete; removing files first can strand modified limits. Read [SOFTWARE-PRESETS.md](SOFTWARE-PRESETS.md) for lifecycle limitations.
+
 ## Verify after boot
 
 ```sh
@@ -87,7 +93,7 @@ thermald package does not update an existing `/usr/local/libexec` binary.
 
 ## Remove the packaged version
 
-First deactivate the optional thermald override if you enabled it; follow
+First leave any active software preset as described above. Then deactivate the optional thermald override if you enabled it; follow
 [THERMALD.md](THERMALD.md) before removing its separate binary.
 
 ```sh

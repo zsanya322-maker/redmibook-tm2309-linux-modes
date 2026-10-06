@@ -1,12 +1,12 @@
 # RedmiBook TM2309 Linux Modes
 
-Four firmware modes for **Xiaomi RedmiBook Pro 16 2024 / TM2309**,
+Four firmware modes plus two optional software presets for **Xiaomi RedmiBook Pro 16 2024 / TM2309**,
 with a small PyQt6 desktop app, a model-specific WMI driver workaround,
 and an optional Intel thermald workaround for Arch Linux / EndeavourOS.
 
 **[Русская документация → README.ru.md](README.ru.md)**
 
-![Four-mode app, read-only preview on the test laptop](docs/app-preview.png)
+![Six-button app, read-only preview on the test laptop](docs/app-preview.png)
 
 This is an experimental community project, not an official Xiaomi, Arch,
 EndeavourOS or Linux kernel release. The firmware mode changes were verified
@@ -54,6 +54,17 @@ model/BIOS or kernel guards just to try a different machine.
 RPM command is unsupported. The firmware remains responsible for cooling;
 this project does not disable thermal protections.
 
+## Additional software presets — v0.1.1
+
+- **Ultra economy**: OEM Quiet (2), CPU Turbo Boost disabled.
+- **Cool (experimental)**: OEM Turbo (3), package MSR PL1 capped at 35 W and PL2 at 40 W; AC only. Existing lower limits are respected. This preset does not use Fullspeed.
+
+Both are separate buttons; the original four OEM modes retain their meaning. Limits apply to the CPU/SoC package, not dedicated GPU VRAM. MMIO/DTT, thermald and thermal protections remain active. Sustained gaming temperature and FPS benefits are not yet established.
+
+The privileged controller saves previous settings. Its on-demand `redmibook-presets.service` keeps the selected preset active after closing the window and cancels it within about two seconds after an external OEM mode or controlled-setting change. External edits are respected, not repeatedly overwritten. Disconnecting AC cancels Cool and selects Quiet. Selecting an ordinary mode inside the app first removes preset-owned changes. Admin authentication is required for preset entry/exit.
+
+The service is not enabled at boot; software presets are not automatically reselected after reboot. Suspend/resume remains unverified. Root-owned runtime state is stored under `/run/redmibook-presets`. Version v0.1.1 publishes the six-button app; v0.1.0 remains the original four-button version. These are fixed presets, not adaptive temperature/FPS controllers. See the [development roadmap (Russian)](ROADMAP.md) and [preset details](docs/SOFTWARE-PRESETS.md).
+
 ## Installation
 
 Read **[the installation and removal guide](docs/INSTALL.md)** first.
@@ -65,7 +76,7 @@ On a supported, fresh Arch/EndeavourOS installation:
 sudo pacman -S --needed base-devel git dkms linux-headers python-pyqt6 power-profiles-daemon polkit
 git clone https://github.com/zsanya322-maker/redmibook-tm2309-linux-modes.git
 cd redmibook-tm2309-linux-modes
-git checkout v0.1.0
+git checkout v0.1.1
 makepkg -si
 ```
 
@@ -129,6 +140,8 @@ The exact pending upstream series has not been tested: this is not a
 ## Project layout
 
 - `mode-control.py`, `profile-control.py`, `fullspeed-helper.py`: application.
+- `presets-helper.py`, `redmibook-presets.service`: optional software presets and restoration.
+- `ROADMAP.md`: planned adaptive Cool and Ultra Economy work, not implemented features.
 - `bitland-mifs-wmi.c`, `dkms.conf`, `Makefile`: patched out-of-tree driver.
 - `upstream/bitland-mifs-wmi.c`, `patches/tm2309.patch`: unmodified v7.2 base
   and a reviewable diff.

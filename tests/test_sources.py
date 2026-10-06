@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class SourceTests(unittest.TestCase):
     def test_python_syntax(self):
-        for name in ['mode-control.py', 'profile-control.py', 'fullspeed-helper.py']:
+        for name in ['mode-control.py', 'profile-control.py', 'fullspeed-helper.py', 'presets-helper.py']:
             ast.parse((ROOT / name).read_text(), filename=name)
 
     def test_upstream_provenance(self):
