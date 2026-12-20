@@ -1,7 +1,7 @@
 # Install, verify, and remove
 
 This guide applies only to `XIAOMI / TM2309`, BIOS `RMAMT6B0P0B0B`, and
-kernel 7.2.x. The actual hardware test used 7.2.8-arch1-2. The commands
+kernel 7.2.x or 7.3.x. Original hardware tests used 7.2.8-arch1-2; version 0.1.2 is ported to 7.3.4-arch1-1. The commands
 below change system configuration only when you explicitly run them.
 
 ## Read-only preflight
@@ -16,7 +16,7 @@ dkms status
 systemctl status power-profiles-daemon --no-pager
 ```
 
-Do not install on a different BIOS/model or on LTS/7.3+. Headers must match
+Do not install on a different BIOS/model or on LTS/7.4+. Headers must match
 the target kernel. The kernel driver preserves upstream behavior outside
 its exact DMI quirk, but replacing a driver on an untested laptop is not
 a supported use of this project. The app helpers reject unsupported systems.
@@ -35,10 +35,10 @@ python, python-pyqt6, power-profiles-daemon, and polkit at runtime.
 If a different power management stack is active, investigate its interaction
 with PPD rather than running conflicting managers together.
 
-The package puts source under `/usr/src/bitland-mifs-tm2309-0.1.0` and
+The package puts source under `/usr/src/bitland-mifs-tm2309-0.1.1` and
 the app under `/usr/lib/redmibook-tm2309`. Arch's DKMS hooks build the module
 for eligible installed kernels. `BUILD_EXCLUSIVE_KERNEL` rejects kernels
-outside 7.2.x. Check DKMS's build log if the hook reports failure.
+outside 7.2.x / 7.3.x. Check DKMS's build log if the hook reports failure.
 
 Use the existing PPD service configuration. If it was not enabled:
 
@@ -53,9 +53,13 @@ contains this WMI driver, its stale copy needs separate review.
 
 ## Software presets and package upgrades
 
-Version v0.1.1 adds Ultra Economy and Cool to the app; the DKMS driver remains version 0.1.0. The package installs presets-helper.py and redmibook-presets.service, without enabling the service at boot. Entry/exit uses polkit authentication. Do not enable that watcher directly as a startup preset: it does not choose a mode by itself.
+For an existing **pacman-managed installation**, upgrade the app and DKMS source together. The original [manual installation](#original-manual-installation) needs a separate migration plan.
 
-Before upgrading or removing the package, leave any active software preset by selecting **Balanced** in the app. Verify that the preset is inactive and its owned limits have been restored. The controller/unit must remain available until restoration is complete; removing files first can strand modified limits. Read [SOFTWARE-PRESETS.md](SOFTWARE-PRESETS.md) for lifecycle limitations.
+1. Select **Balanced** in the old app before upgrading or removing it. Confirm the software preset is inactive and its saved limits have been restored. Removing the helper too early can leave modified limits in effect.
+2. Follow the [main package steps](#main-arch-package) from the v0.1.2 checkout. Check that DKMS built `bitland-mifs-tm2309/0.1.1` for the target 7.2.x or 7.3.x kernel.
+3. Reboot into that kernel and check the loaded version below. The new helpers reject the previous module even if the package upgrade succeeded.
+
+The package installs `presets-helper.py` and the on-demand `redmibook-presets.service`. Selecting a software preset or leaving it through the app uses polkit. The service monitors an active preset and does not select one at boot. See [preset behavior and limits](SOFTWARE-PRESETS.md).
 
 ## Verify after boot
 
@@ -68,7 +72,7 @@ powerprofilesctl list
 redmibook-modes
 ```
 
-The loaded version should be `0.1.0-tm2309`, and the module path selected
+The loaded version should be `0.1.1-tm2309`, and the module path selected
 by modinfo should come from DKMS. The GUI should show an actual firmware
 mode. Expected Quiet/Balanced/Turbo/Fullspeed codes are 2/1/3/4.
 Fullspeed requires AC and administrator authorization. To leave Fullspeed,

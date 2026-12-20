@@ -28,7 +28,7 @@ class ControlTests(unittest.TestCase):
             '/sys/class/dmi/id/sys_vendor': 'XIAOMI',
             '/sys/class/dmi/id/board_name': 'TM2309',
             '/sys/class/dmi/id/bios_version': 'RMAMT6B0P0B0B',
-            '/sys/module/bitland_mifs_wmi/version': '0.1.0-tm2309',
+            '/sys/module/bitland_mifs_wmi/version': '0.1.1-tm2309',
             '/sys/class/power_supply/ADP1/online': '1',
         }
         for path, text in self.values.items():
@@ -96,10 +96,38 @@ class ControlTests(unittest.TestCase):
             self.assert_rejected_without_commands(mod, arg)
 
     def test_unsupported_kernel_rejected(self):
-        for kernel in ['6.18.55-1-lts', '7.3.0-arch1-1']:
+        for kernel in ['6.18.55-1-lts', '7.4.0-arch1-1', '7.30.0-arch1-1']:
             self.kernel = kernel
             for mod, arg in [(self.helper, 'enable'), (self.normal, 'balanced')]:
                 self.assert_rejected_without_commands(mod, arg)
+
+    def test_fullspeed_accepts_supported_kernel_series(self):
+        for kernel in ['7.2.15-arch1-1', '7.3.4-arch1-1']:
+            with self.subTest(kernel=kernel):
+                self.kernel = kernel
+                self.invoke(self.helper, 'enable')
+                self.assertEqual((self.dev / 'full_speed').read_text(), '1\n')
+
+    def test_normal_profile_accepts_linux_7_3(self):
+        self.kernel = '7.3.4-arch1-1'
+        self.invoke(self.normal, 'balanced', run_hook=self.profile_hook)
+        self.assertEqual((self.dev / 'firmware_mode').read_text(), '1\n')
+
+    def test_preset_guard_rejects_unknown_kernel_without_writes(self):
+        module = load('preset_guard_test', 'presets-helper.py')
+        for kernel in ['6.18.63-2-lts', '7.4.0-arch1-1', '7.30.0-arch1-1']:
+            with self.subTest(kernel=kernel), \
+                 patch.object(module, 'Path', side_effect=lambda p: self.root / str(p).lstrip('/')), \
+                 patch.object(module.os, 'uname', return_value=SimpleNamespace(release=kernel)):
+                with self.assertRaises(RuntimeError):
+                    module.Hardware().guard()
+        self.assertFalse((self.root / 'run').exists())
+
+    def test_preset_guard_accepts_linux_7_3(self):
+        module = load('preset_guard_valid_test', 'presets-helper.py')
+        with patch.object(module, 'Path', side_effect=lambda p: self.root / str(p).lstrip('/')), \
+             patch.object(module.os, 'uname', return_value=SimpleNamespace(release='7.3.4-arch1-1')):
+            module.Hardware().guard()
 
     def test_fullspeed_rejects_battery(self):
         self.put('/sys/class/power_supply/ADP1/online', '0')

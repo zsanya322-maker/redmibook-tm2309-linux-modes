@@ -1,5 +1,25 @@
 # Source release validation
 
+## v0.1.2 — 2026-12-20
+
+### Linux 7.3.9-arch1-1 — release checks
+
+- Built the WMI module separately with `W=1` against the matching headers. The resulting module reports `0.1.1-tm2309` and the expected 7.3.9 kernel version.
+- Built `redmibook-tm2309-dkms 0.1.2-1` with makepkg dependency and source checksum checks enabled. Inspected the package contents. No package installation or module replacement was performed.
+- All 48 hardware-free tests passed, including profile transitions, restoration, kernel guards, source checksums and driver patch reproduction.
+- The existing manual installation had the matching DKMS driver loaded. On AC, the app opened offscreen with Qt 6.12.1 and all six buttons available. The firmware reported Balanced (1), matching the desktop profile. No mode was switched during this check.
+
+### Linux 7.3.4-arch1-1 — hardware checks on 2026-11-14
+
+- Exact upstream bitland-mifs-wmi from Linux 7.3.4 matches the saved v7.2 base byte for byte; the local firmware quirk is unchanged apart from module version 0.1.1.
+- All 48 hardware-free tests pass, including accepted 7.3 guards and rejection of LTS/7.4/7.30.
+- Module builds with W=1 against 7.3.4-arch1-1; signed DKMS module 0.1.1 installed and loaded on the original manual installation.
+- Arch package 0.1.2-1 assembled with makepkg --nodeps; source hashes passed. That package was not installed over the existing manual installation.
+- Real lightweight checks verified Quiet (2), Balanced (1), Turbo (3), Fullspeed (4), Fullspeed-to-Turbo, Ultra with Boost disabled and an active watcher, restoration on leaving Ultra, Cool with 35/40 W caps and an active watcher, and cap restoration after an external PPD change.
+- Original power-saver profile restored. No workload or stress test; sampled CPU temperatures 51–58 C. thermald/DTT were left running and their configuration was not changed.
+- Package thermal-throttle counters increased from 1 at the start of the session to 15 by final inspection; core counters remained zero. The exact time/cause was not captured. A final 12-second idle observation held at 51 C with no counter increase. This is not a claim of zero thermal events throughout the installation/test session.
+- [Sanitized results](../evidence/kernel-7.3.4-port.json). Reboot, suspend/resume, physical AC-disconnect and sustained load are not newly tested.
+
 ## v0.1.1 — 2026-10-06
 
 - All 44 hardware-free checks passed, including 22 preset ownership/rollback/transition checks. No actual profile action was executed by these tests.

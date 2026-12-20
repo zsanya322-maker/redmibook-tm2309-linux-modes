@@ -56,7 +56,8 @@ class SourceTests(unittest.TestCase):
         text = (ROOT / 'dkms.conf').read_text()
         expression = re.search(r'BUILD_EXCLUSIVE_KERNEL="([^"]+)"', text).group(1)
         self.assertRegex('7.2.8-arch1-2', expression)
-        for kernel in ['6.18.55-1-lts', '7.3.0-arch1-1']:
+        self.assertRegex('7.3.4-arch1-1', expression)
+        for kernel in ['6.18.55-1-lts', '7.4.0-arch1-1', '7.30.0-arch1-1']:
             self.assertIsNone(re.search(expression, kernel))
 
 

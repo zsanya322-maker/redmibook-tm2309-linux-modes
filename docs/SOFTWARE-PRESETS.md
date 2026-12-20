@@ -1,4 +1,4 @@
-# Software presets — v0.1.1
+# Software presets
 
 The six-button app retains the four OEM modes and adds two independent software presets. These presets are **fixed**, not adaptive temperature or FPS controllers. Planned automation is recorded separately in [ROADMAP.md](../ROADMAP.md).
 

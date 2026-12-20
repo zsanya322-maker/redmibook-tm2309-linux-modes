@@ -25,10 +25,10 @@
  
  	guard(mutex)(&data->lock);
  
+-	if (!output)
 +	if (!output && !data->tm2309)
-+		return wmidev_invoke_procedure(data->wdev, 0, 1, &in_buf);
- 	if (!output)
--		return wmidev_invoke_procedure(data->wdev, 0, 1, &in_buf);
+ 		return wmidev_invoke_procedure(data->wdev, 0, 1, &in_buf);
++	if (!output)
 +		output = &set_result;
  
  	ret = wmidev_invoke_method(data->wdev, 0, 1, &in_buf, &out_buf, sizeof(*output));
@@ -190,9 +190,8 @@
  	&dev_attr_fan_boost.attr,
 +	&dev_attr_firmware_mode.attr,
 +	&dev_attr_full_speed.attr,
- 	NULL,
- };
--ATTRIBUTE_GROUPS(laptop);
++	NULL,
++};
 +
 +static umode_t laptop_attr_is_visible(struct kobject *kobj, const struct attribute *attr,
 +				     int index)
@@ -210,8 +209,9 @@
 +};
 +static const struct attribute_group *laptop_groups[] = {
 +	&laptop_group,
-+	NULL,
-+};
+ 	NULL,
+ };
+-ATTRIBUTE_GROUPS(laptop);
  
  static const struct key_entry bitland_mifs_wmi_keymap[] = {
  	{ KE_KEY, WMI_EVENT_OPEN_APP, { KEY_PROG1 } },
@@ -243,17 +243,17 @@
  
  	ret = devm_mutex_init(&wdev->dev, &drv_data->lock);
  	if (ret)
-@@ -706,6 +853,10 @@
- 							  &laptop_profile_ops);
+@@ -707,6 +854,10 @@
  	if (IS_ERR(drv_data->pp_dev))
  		return PTR_ERR(drv_data->pp_dev);
-+
+ 
 +	/* TM2309 implements neither the generic hwmon nor keyboard LED commands. */
 +	if (drv_data->tm2309)
 +		goto register_notifier;
- 
++
  	/* Register hwmon */
  	drv_data->hwmon_dev = devm_hwmon_device_register_with_info(&wdev->dev,
+ 								   "bitland_mifs",
 @@ -728,6 +879,7 @@
  	if (ret)
  		return ret;
@@ -278,4 +278,4 @@
  MODULE_AUTHOR("Mingyou Chen <qby140326@gmail.com>");
  MODULE_DESCRIPTION("Bitland MIFS (MiInterface) WMI driver");
  MODULE_LICENSE("GPL");
-+MODULE_VERSION("0.1.0-tm2309");
++MODULE_VERSION("0.1.1-tm2309");

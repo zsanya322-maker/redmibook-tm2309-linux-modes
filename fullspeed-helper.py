@@ -19,9 +19,9 @@ def main():
     if any((Path('/sys/class/dmi/id')/name).read_text().strip() != value
            for name,value in expected.items()):
         raise RuntimeError('Поддерживается только XIAOMI TM2309 с BIOS RMAMT6B0P0B0B.')
-    if not os.uname().release.startswith('7.2.'):
-        raise RuntimeError('Эта версия проверена только для ядер 7.2.x.')
-    if Path('/sys/module/bitland_mifs_wmi/version').read_text().strip() != '0.1.0-tm2309':
+    if not os.uname().release.startswith(('7.2.', '7.3.')):
+        raise RuntimeError('Эта версия проверена только для ядер 7.2.x и 7.3.x.')
+    if Path('/sys/module/bitland_mifs_wmi/version').read_text().strip() != '0.1.1-tm2309':
         raise RuntimeError('Исправленный драйвер не загружен.')
     if Path('/sys/class/power_supply/ADP1/online').read_text().strip() != '1':
         raise RuntimeError('Для Fullspeed подключите зарядку.')

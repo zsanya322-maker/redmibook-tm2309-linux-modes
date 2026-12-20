@@ -40,6 +40,7 @@ class Window(QWidget):
         title.setStyleSheet('font-size:22px; font-weight:600;')
         layout.addWidget(title)
         self.state = QLabel()
+        self.state.setWordWrap(True)
         self.state.setStyleSheet('font-size:17px;')
         layout.addWidget(self.state)
         self.temperature = QLabel()
@@ -96,7 +97,8 @@ class Window(QWidget):
             if name:
                 self.state.setText(f'Сейчас: {name}\nОснова: {MODES.get(mode,"недоступна")} · OEM-код {mode}')
             else:
-                self.state.setText('Сейчас: '+MODES.get(mode,'режим недоступен')+(f' · OEM-код {mode}' if mode is not None else ''))
+                self.state.setText(('Сейчас: '+MODES.get(mode,'неизвестный режим')+f' · OEM-код {mode}') if mode is not None else
+                                   'Драйвер режимов недоступен. После обновления ядра требуется совместимая сборка драйвера.')
             notice = data.get('message', '')
             if self.initial_refresh or data.get('active'):
                 self.last_notice = notice

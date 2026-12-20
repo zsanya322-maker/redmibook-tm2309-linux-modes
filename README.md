@@ -23,11 +23,11 @@ that laptop's existing manual installation.
 | BIOS | **`RMAMT6B0P0B0B`** |
 | CPU / graphics | Intel Core Ultra 5 125H / integrated Intel Arc |
 | Distribution / desktop | EndeavourOS, KDE Plasma |
-| Kernel actually tested | **`7.2.8-arch1-2`** |
-| DKMS build range | `7.2.x` only; other 7.2 releases are not individually verified |
-| Related versions | power-profiles-daemon 0.30; thermald 2.5.13; PyQt6 6.11 |
+| Hardware checks | `7.2.8-arch1-2` (original), `7.3.4-arch1-1` (mode changes), `7.3.9-arch1-1` (read-only) |
+| DKMS build range | `7.2.x` / `7.3.x`; individual releases are not all verified |
+| Related versions | power-profiles-daemon 0.30; thermald 2.5.13; PyQt6 6.11 and 6.12.1 |
 
-**LTS 6.18 and kernels 7.3+ are not supported by this version.** A successful
+**LTS 6.18 and kernels 7.4+ are not supported by this version.** A successful
 DKMS build does not establish hardware compatibility. Do not loosen the
 model/BIOS or kernel guards just to try a different machine.
 
@@ -54,7 +54,7 @@ model/BIOS or kernel guards just to try a different machine.
 RPM command is unsupported. The firmware remains responsible for cooling;
 this project does not disable thermal protections.
 
-## Additional software presets — v0.1.1
+## Additional software presets
 
 - **Ultra economy**: OEM Quiet (2), CPU Turbo Boost disabled.
 - **Cool (experimental)**: OEM Turbo (3), package MSR PL1 capped at 35 W and PL2 at 40 W; AC only. Existing lower limits are respected. This preset does not use Fullspeed.
@@ -63,7 +63,15 @@ Both are separate buttons; the original four OEM modes retain their meaning. Lim
 
 The privileged controller saves previous settings. Its on-demand `redmibook-presets.service` keeps the selected preset active after closing the window and cancels it within about two seconds after an external OEM mode or controlled-setting change. External edits are respected, not repeatedly overwritten. Disconnecting AC cancels Cool and selects Quiet. Selecting an ordinary mode inside the app first removes preset-owned changes. Admin authentication is required for preset entry/exit.
 
-The service is not enabled at boot; software presets are not automatically reselected after reboot. Suspend/resume remains unverified. Root-owned runtime state is stored under `/run/redmibook-presets`. Version v0.1.1 publishes the six-button app; v0.1.0 remains the original four-button version. These are fixed presets, not adaptive temperature/FPS controllers. See the [development roadmap (Russian)](ROADMAP.md) and [preset details](docs/SOFTWARE-PRESETS.md).
+The service is not enabled at boot; software presets are not automatically reselected after reboot. Suspend/resume remains unverified. Root-owned runtime state is stored under `/run/redmibook-presets`. These are fixed presets, not adaptive temperature/FPS controllers. See the [development roadmap (Russian)](ROADMAP.md) and [preset details](docs/SOFTWARE-PRESETS.md).
+
+## Kernel update — v0.1.2
+
+The previous release only built its driver on Linux 7.2.x. **v0.1.2** restores all six controls on 7.3.x and retains 7.2.x support. The app and helpers expect module `0.1.1-tm2309`. If the driver interface is missing after an update, the app disables the buttons and explains what to check.
+
+KDE still offers three profiles. The app adds explicit Fullspeed and the two fixed presets. The firmware mode codes and power limits are unchanged.
+
+[Release notes](CHANGELOG.md) · [Upgrade guide](docs/INSTALL.md#software-presets-and-package-upgrades) · [Test results](docs/VALIDATION.md)
 
 ## Installation
 
@@ -76,11 +84,11 @@ On a supported, fresh Arch/EndeavourOS installation:
 sudo pacman -S --needed base-devel git dkms linux-headers python-pyqt6 power-profiles-daemon polkit
 git clone https://github.com/zsanya322-maker/redmibook-tm2309-linux-modes.git
 cd redmibook-tm2309-linux-modes
-git checkout v0.1.1
+git checkout v0.1.2
 makepkg -si
 ```
 
-The installed headers must match a supported 7.2.x kernel. On Arch's moving
+The installed headers must match a supported 7.2.x or 7.3.x kernel. On Arch's moving
 repositories, blindly installing today's `linux-headers` may not meet that
 requirement; this project does not recommend a partial system upgrade.
 
@@ -89,7 +97,7 @@ supported kernel after installing the DKMS package. Open **RedmiBook —
 power modes / RedmiBook — режимы питания**, or run `redmibook-modes`.
 Fullspeed prompts for administrator authorization through polkit.
 
-The root helper is installed under `/usr/lib/redmibook-tm2309`; it accepts
+The Fullspeed helper is installed under `/usr/lib/redmibook-tm2309`; it accepts
 only `enable`, validates the exact DMI/BIOS, kernel series and driver
 version, and requires connected AC power. There is no passwordless rule.
 

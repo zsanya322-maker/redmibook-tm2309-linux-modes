@@ -29,9 +29,9 @@ class Hardware:
             if (Path('/sys/class/dmi/id')/name).read_text().strip() != value:
                 raise RuntimeError('Поддерживается только TM2309 с проверенным BIOS RMAMT6B0P0B0B.')
         if full:
-            if not os.uname().release.startswith('7.2.'):
-                raise RuntimeError('Эта версия проверена только с ядрами 7.2.x.')
-            if Path('/sys/module/bitland_mifs_wmi/version').read_text().strip() != '0.1.0-tm2309':
+            if not os.uname().release.startswith(('7.2.', '7.3.')):
+                raise RuntimeError('Эта версия проверена только с ядрами 7.2.x и 7.3.x.')
+            if Path('/sys/module/bitland_mifs_wmi/version').read_text().strip() != '0.1.1-tm2309':
                 raise RuntimeError('Нужен проверенный драйвер TM2309.')
             self.find_device()
 

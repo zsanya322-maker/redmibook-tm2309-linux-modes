@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2 — 2026-12-20
+
+Linux 7.3 support for the RedmiBook Pro 16 2024 (TM2309, BIOS `RMAMT6B0P0B0B`).
+
+- **Kernel compatibility.** DKMS now builds on Linux 7.2.x and 7.3.x. The previous 7.2-only rule could leave all six controls unavailable after a kernel upgrade. The standard profile controller, Fullspeed helper and preset helper now check the same kernel series and require module `0.1.1-tm2309`.
+- **Desktop app.** When the firmware mode interface is missing, the app explains that the driver needs a compatible build. An unknown firmware code is displayed separately. Long status messages wrap.
+- **Arch packaging.** The app package is `0.1.2-1` and the DKMS source version is `0.1.1`. Updated the package checksums, module directory, driver patch and `.SRCINFO`. [Upgrade instructions](docs/INSTALL.md#software-presets-and-package-upgrades) cover restoring active presets and checking the loaded module.
+- **Verification.** Added four tests for the kernel checks. All 48 hardware-free tests pass. See [validation](docs/VALIDATION.md) for mode transitions on 7.3.4 and build and read-only checks on 7.3.9.
+- **Unchanged behavior.** The saved Linux 7.2 driver base matches the 7.3.4 source. The four OEM codes, Ultra Economy and Cool settings, AC restrictions and optional thermald patch are unchanged. Linux 6.18 LTS and 7.4+ remain outside the supported range.
+
 ## 0.1.1 — 2026-10-06
 
 - Add separate Ultra Economy and Cool buttons, preserving all four OEM modes.

@@ -1000,4 +1000,4 @@ module_wmi_driver(bitland_mifs_wmi_driver);
 MODULE_AUTHOR("Mingyou Chen <qby140326@gmail.com>");
 MODULE_DESCRIPTION("Bitland MIFS (MiInterface) WMI driver");
 MODULE_LICENSE("GPL");
-MODULE_VERSION("0.1.0-tm2309");
+MODULE_VERSION("0.1.1-tm2309");
